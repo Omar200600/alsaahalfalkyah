@@ -1,1 +1,1769 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ساعة المنازل القمرية الـ 28 الفلكية الحية</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-void: #060913;
+            --bg-panel: rgba(13, 19, 36, 0.94);
+            --border-gold: rgba(245, 158, 11, 0.35);
+            --border-subtle: rgba(148, 163, 184, 0.22);
+            --gold: #fbbf24;
+            --sky-blue: #38bdf8;
+            --emerald: #34d399;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+        }
 
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Cairo', system-ui, -apple-system, sans-serif;
+        }
+
+        html, body {
+            width: 100%;
+            min-height: 100dvh;
+            background: radial-gradient(circle at 50% 42%, #111b36 0%, #070b17 65%, #04060d 100%);
+            color: var(--text-main);
+            overflow-x: auto;
+            overflow-y: auto;
+            touch-action: manipulation pan-x pan-y pinch-zoom;
+        }
+
+        .app-shell {
+            display: flex;
+            flex-direction: column;
+            min-height: 100dvh;
+            width: 100%;
+        }
+
+        /* الشريط العلوي المدمج */
+        .top-hud {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            padding: 6px 10px;
+            background: rgba(9, 13, 26, 0.92);
+            border-bottom: 1px solid var(--border-gold);
+            z-index: 30;
+        }
+
+        .brand-box {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .brand-title {
+            font-size: 0.92rem;
+            font-weight: 800;
+            color: var(--gold);
+            white-space: nowrap;
+        }
+
+        .status-pills {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .pill {
+            background: rgba(30, 41, 59, 0.85);
+            border: 1px solid var(--border-subtle);
+            border-radius: 999px;
+            padding: 2px 9px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            white-space: nowrap;
+        }
+
+        .pill-gold { border-color: rgba(245, 158, 11, 0.5); color: #fde68a; }
+        .pill-sky { border-color: rgba(56, 189, 248, 0.5); color: #bae6fd; }
+        .pill-emerald { border-color: rgba(52, 211, 153, 0.5); color: #a7f3d0; }
+
+        .action-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .btn {
+            background: rgba(30, 41, 59, 0.95);
+            color: #f1f5f9;
+            border: 1px solid rgba(148, 163, 184, 0.3);
+            border-radius: 8px;
+            padding: 4px 8px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            white-space: nowrap;
+        }
+
+        .btn:hover { background: rgba(51, 65, 85, 0.98); border-color: var(--gold); }
+        .btn:active { transform: scale(0.96); }
+        .btn-gold { background: linear-gradient(135deg, #d97706, #b45309); border-color: #fbbf24; color: #fff; }
+        .btn-emerald { background: linear-gradient(135deg, #059669, #047857); border-color: #34d399; color: #fff; }
+        .btn-sky { background: linear-gradient(135deg, #0284c7, #0369a1); border-color: #38bdf8; color: #fff; }
+        .btn-purple { background: linear-gradient(135deg, #7c3aed, #5b21b6); border-color: #c4b5fd; color: #fff; }
+
+        /* منطقة الساعة المكتملة */
+        .clock-stage {
+            position: relative;
+            flex: 1;
+            width: 100%;
+            min-height: 74dvh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 4px;
+            overflow: hidden;
+        }
+
+        #astroCanvas {
+            display: block;
+            width: 100%;
+            height: 76dvh;
+            min-height: 520px;
+            max-width: 100%;
+            cursor: pointer;
+        }
+
+        /* شريط تكبير/تصغير سريع على جانب الساعة */
+        .zoom-float {
+            position: absolute;
+            left: 10px;
+            bottom: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            z-index: 20;
+            background: rgba(9, 13, 26, 0.86);
+            padding: 5px;
+            border-radius: 12px;
+            border: 1px solid var(--border-subtle);
+        }
+
+        .zoom-float button {
+            width: 34px;
+            height: 34px;
+            border-radius: 8px;
+            border: 1px solid rgba(148, 163, 184, 0.35);
+            background: #1e293b;
+            color: #fff;
+            font-size: 1rem;
+            font-weight: 800;
+            cursor: pointer;
+        }
+
+        /* شريط المعلومات السفلي */
+        .bottom-hud {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            padding: 6px 10px;
+            background: rgba(9, 13, 26, 0.94);
+            border-top: 1px solid var(--border-gold);
+            font-size: 0.75rem;
+            z-index: 30;
+        }
+
+        /* درج التحكم القابل للطي */
+        .drawer-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(2, 6, 23, 0.72);
+            display: none;
+            align-items: flex-end;
+            justify-content: center;
+            z-index: 50;
+            padding: 10px;
+        }
+
+        .drawer-overlay.open {
+            display: flex;
+        }
+
+        .drawer-card {
+            width: 100%;
+            max-width: 780px;
+            max-height: 84dvh;
+            overflow-y: auto;
+            background: #0d1426;
+            border: 1px solid var(--gold);
+            border-radius: 16px;
+            padding: 12px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8);
+        }
+
+        .drawer-tabs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 10px;
+            border-bottom: 1px solid var(--border-subtle);
+            padding-bottom: 8px;
+        }
+
+        .tab-btn {
+            padding: 5px 10px;
+            border-radius: 8px;
+            border: 1px solid var(--border-subtle);
+            background: #1e293b;
+            color: #cbd5e1;
+            font-size: 0.76rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .tab-btn.active {
+            background: #d97706;
+            color: #fff;
+            border-color: #fbbf24;
+        }
+
+        .tab-pane { display: none; }
+        .tab-pane.active { display: block; }
+
+        .control-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            gap: 8px;
+        }
+
+        .control-box {
+            background: rgba(15, 23, 42, 0.9);
+            border: 1px solid var(--border-subtle);
+            border-radius: 10px;
+            padding: 8px;
+        }
+
+        .control-box label {
+            display: block;
+            font-size: 0.73rem;
+            color: #cbd5e1;
+            margin-bottom: 4px;
+            font-weight: 700;
+        }
+
+        .control-box input, .control-box select {
+            width: 100%;
+            background: #090e1c;
+            color: #f8fafc;
+            border: 1px solid rgba(148, 163, 184, 0.35);
+            border-radius: 7px;
+            padding: 5px 8px;
+            font-size: 0.76rem;
+        }
+
+        .planet-row {
+            display: grid;
+            grid-template-columns: 95px 1fr 1fr;
+            align-items: center;
+            gap: 6px;
+            padding: 5px;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+            font-size: 0.75rem;
+        }
+
+        .toast-msg {
+            position: fixed;
+            top: 56px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(15, 23, 42, 0.96);
+            border: 1px solid var(--gold);
+            color: #fef3c7;
+            padding: 7px 14px;
+            border-radius: 999px;
+            font-size: 0.76rem;
+            font-weight: 700;
+            z-index: 90;
+            display: none;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.6);
+        }
+    </style>
+</head>
+<body>
+<div class="app-shell">
+    <!-- الشريط العلوي -->
+    <header class="top-hud">
+        <div class="brand-box">
+            <span class="brand-title">🌌 ساعة المنازل الـ 28 الفلكية الحية</span>
+            <div class="status-pills">
+                <span class="pill pill-gold" id="topHijri">📅 --</span>
+                <span class="pill pill-sky" id="topGreg">🗓️ --</span>
+                <span class="pill pill-emerald" id="topNormalClock">🕒 --</span>
+                <span class="pill" id="topLocBadge">📍 الجراحي / الحديدة</span>
+            </div>
+        </div>
+
+        <div class="action-bar">
+            <button class="btn btn-emerald" id="btnLiveNow" title="الرجوع للتوقيت الحقيقي المباشر">● حي الآن</button>
+            <button class="btn" id="btnHijriMinus" title="إنقاص يوم هجري">-1 هجري</button>
+            <button class="btn" id="btnHijriPlus" title="زيادة يوم هجري">+1 هجري</button>
+            <button class="btn btn-sky" onclick="openDrawerTab('tabTime')">⏰ ضبط الساعة</button>
+            <button class="btn btn-gold" onclick="openDrawerTab('tabLocation')">📍 الموقع</button>
+            <button class="btn btn-purple" onclick="openDrawerTab('tabPlanets')">🪐 الكواكب (<span id="modeHeaderLabel">تلقائي</span>)</button>
+            <button class="btn btn-gold" id="btnQuickEastCal" title="معايرة الشرق والمنازل والساعة">🌅 معايرة الشرق</button>
+            <button class="btn" id="btnCalibrateAstro" title="الضبط الفلكي الحقيقي التلقائي">🧭 فلكي حقيقي</button>
+            <button class="btn" id="btnSimSpeed" title="تسريع معاينة الدوران">⏩ <span id="simLabel">1x</span></button>
+        </div>
+    </header>
+
+    <!-- شريط المعايرة السريعة للشرق والمنازل والساعة -->
+    <div id="quickEastBar" style="display:none; flex-wrap:wrap; align-items:center; justify-content:center; gap:6px; padding:6px 10px; background:rgba(15, 23, 42, 0.96); border-bottom:1px solid var(--gold); z-index:29; font-size:0.74rem;">
+        <strong style="color:#fbbf24;">🌅 معايرة المشرق والمنازل والساعة:</strong>
+        <button class="btn" id="btnEastPrevMansion" title="تأخير المشرق منزلة">◄ -1 منزلة</button>
+        <select id="quickEastSelect" style="background:#090e1c; color:#fff; border:1px solid var(--gold); border-radius:7px; padding:3px 7px; font-size:0.74rem;"></select>
+        <button class="btn" id="btnEastNextMansion" title="تقديم المشرق منزلة">+1 منزلة ►</button>
+        <button class="btn" id="btnEastMinusDeg" title="تأخير درجة">-1°</button>
+        <button class="btn" id="btnEastPlusDeg" title="تقديم درجة">+1°</button>
+        <button class="btn btn-emerald" id="btnEastSyncClock" title="مزامنة الساعة العادية مع المشرق">🕒 مزامنة الساعة</button>
+        <button class="btn" onclick="document.getElementById('quickEastBar').style.display='none'">✕</button>
+    </div>
+
+    <!-- منطقة الساعة الدائرية المكتملة -->
+    <main class="clock-stage" id="clockStage">
+        <canvas id="astroCanvas"></canvas>
+
+        <!-- أزرار تكبير/تصغير داخلية بالإضافة إلى تكبير الشاشة بالإصبعين -->
+        <div class="zoom-float">
+            <button id="btnZoomIn" title="تكبير">+</button>
+            <button id="btnZoomOut" title="تصغير">−</button>
+            <button id="btnZoomReset" title="إعادة الضبط">⤢</button>
+        </div>
+    </main>
+
+    <!-- الشريط السفلي لمعلومات الطالع والشمس والقمر والمنزلة المحددة -->
+    <footer class="bottom-hud">
+        <div id="horizonSummary" style="color:#fde68a; font-weight:700;">
+            🌅 المشرق الآن: -- | 🌇 المغرب الآن: --
+        </div>
+        <div id="selectedInspector" style="color:#bae6fd; font-weight:700;">
+            اضغط على أي منزلة أو برج أو كوكب لعرض تفاصيله وأوقات شروقه وغروبه
+        </div>
+    </footer>
+</div>
+
+<div id="toastBox" class="toast-msg"></div>
+
+<!-- نافذة الضبط الكاملة (الساعة والهجري / الموقع الجغرافي / الكواكب يدوياً وتلقائياً) -->
+<div class="drawer-overlay" id="drawerOverlay" onclick="if(event.target===this) closeDrawer()">
+    <div class="drawer-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <strong style="color:var(--gold); font-size:0.9rem;">⚙️ لوحة الضبط الفلكي والزمني والمكاني</strong>
+            <button class="btn" onclick="closeDrawer()">✕ إغلاق</button>
+        </div>
+
+        <div class="drawer-tabs">
+            <button class="tab-btn active" data-tab="tabTime" onclick="switchTab('tabTime')">⏰ الساعة والتاريخ والهجري</button>
+            <button class="tab-btn" data-tab="tabLocation" onclick="switchTab('tabLocation')">📍 الموقع الجغرافي والإحداثيات</button>
+            <button class="tab-btn" data-tab="tabPlanets" onclick="switchTab('tabPlanets')">🪐 الكواكب والشمس والقمر</button>
+        </div>
+
+        <!-- تبويب الساعة والتاريخ -->
+        <div class="tab-pane active" id="tabTime">
+            <div class="control-grid">
+                <div class="control-box">
+                    <label>التاريخ والوقت الفلكي للساعة:</label>
+                    <input type="datetime-local" id="inputDateTime">
+                    <div style="display:flex; gap:5px; margin-top:6px; flex-wrap:wrap;">
+                        <button class="btn btn-sky" id="btnApplyDateTime">تطبيق التاريخ والوقت</button>
+                        <button class="btn btn-emerald" id="btnResetToRealNow">الوقت الحقيقي الآن</button>
+                    </div>
+                </div>
+
+                <div class="control-box">
+                    <label>تحريك الساعات أو الدقائق يدوياً:</label>
+                    <div style="display:flex; gap:5px; flex-wrap:wrap;">
+                        <button class="btn" onclick="shiftMinutes(-60)">-1 ساعة</button>
+                        <button class="btn" onclick="shiftMinutes(60)">+1 ساعة</button>
+                        <button class="btn" onclick="shiftMinutes(-51.43)">-1 منزلة</button>
+                        <button class="btn" onclick="shiftMinutes(51.43)">+1 منزلة</button>
+                    </div>
+                    <div style="margin-top:8px; display:flex; align-items:center; gap:6px;">
+                        <span>تعديل الهجري:</span>
+                        <button class="btn" onclick="adjustHijri(-1)">-1 يوم</button>
+                        <strong id="hijriOffsetLabel" style="color:var(--gold);">0</strong>
+                        <button class="btn" onclick="adjustHijri(1)">+1 يوم</button>
+                    </div>
+                </div>
+
+                <div class="control-box">
+                    <label>ضبط الساعة العادية المعروضة بجانب المنازل:</label>
+                    <input type="time" id="inputNormalClock" step="1">
+                    <div style="display:flex; gap:5px; margin-top:6px;">
+                        <button class="btn btn-gold" id="btnApplyNormalClock">ضبط يدوي</button>
+                        <button class="btn" id="btnAutoNormalClock">تلقائي مع النظام</button>
+                    </div>
+                </div>
+
+                <div class="control-box">
+                    <label>معايرة منزلة الشروق (المشرق):</label>
+                    <select id="selectRisingMansion"></select>
+                    <div style="display:flex; gap:5px; margin-top:6px;">
+                        <button class="btn btn-gold" id="btnSetRisingMansion">تثبيت على المشرق</button>
+                        <button class="btn btn-emerald" id="btnRestoreAstroAsc">الحساب الفلكي الحقيقي</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- تبويب الموقع الجغرافي -->
+        <div class="tab-pane" id="tabLocation">
+            <div class="control-grid">
+                <div class="control-box">
+                    <label>التحديد التلقائي بالموقع الجغرافي (GPS):</label>
+                    <button class="btn btn-emerald" id="btnDetectGPS" style="width:100%; justify-content:center; padding:8px;">
+                        📡 تحديد موقعي تلقائياً الآن
+                    </button>
+                    <p id="gpsStatusText" style="font-size:0.7rem; color:var(--text-muted); margin-top:6px;">
+                        الموقع النشط: الجراحي / الحديدة (13.93° ش، 43.23° ق، UTC+3)
+                    </p>
+                </div>
+
+                <div class="control-box">
+                    <label>اختيار مدينة سريعة:</label>
+                    <select id="selectCityPreset">
+                        <option value="13.9300,43.2300,3,الجراحي / الحديدة">الجراحي / الحديدة (اليمن)</option>
+                        <option value="14.7978,42.9545,3,الحديدة">الحديدة (اليمن)</option>
+                        <option value="15.3694,44.1910,3,صنعاء">صنعاء (اليمن)</option>
+                        <option value="13.5795,44.0209,3,تعز">تعز (اليمن)</option>
+                        <option value="12.7855,45.0187,3,عدن">عدن (اليمن)</option>
+                        <option value="21.4225,39.8262,3,مكة المكرمة">مكة المكرمة</option>
+                        <option value="24.4672,39.6111,3,المدينة المنورة">المدينة المنورة</option>
+                        <option value="24.7136,46.6753,3,الرياض">الرياض</option>
+                        <option value="30.0444,31.2357,2,القاهرة">القاهرة</option>
+                        <option value="31.9539,35.9106,3,عمّان">عمّان</option>
+                        <option value="33.3152,44.3661,3,بغداد">بغداد</option>
+                    </select>
+                </div>
+
+                <div class="control-box">
+                    <label>إدخال الإحداثيات وفرق التوقيت يدوياً:</label>
+                    <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:5px;">
+                        <div>
+                            <span style="font-size:0.66rem;">خط العرض (Lat)</span>
+                            <input type="number" step="0.0001" id="inputLat" value="13.9300">
+                        </div>
+                        <div>
+                            <span style="font-size:0.66rem;">خط الطول (Lon)</span>
+                            <input type="number" step="0.0001" id="inputLon" value="43.2300">
+                        </div>
+                        <div>
+                            <span style="font-size:0.66rem;">فرق UTC</span>
+                            <input type="number" step="0.5" id="inputTz" value="3">
+                        </div>
+                    </div>
+                    <input type="text" id="inputLocName" value="الجراحي / الحديدة" placeholder="اسم المنطقة" style="margin-top:5px;">
+                    <button class="btn btn-gold" id="btnApplyManualLoc" style="margin-top:6px; width:100%; justify-content:center;">
+                        حفظ وتطبيق الموقع
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- تبويب الكواكب والشمس والقمر -->
+        <div class="tab-pane" id="tabPlanets">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:6px;">
+                <span style="font-size:0.76rem; color:#fde68a;">
+                    الوضع الحالي: <strong id="planetModeBanner">يدوي (مواقع مخصصة محفوظة)</strong>
+                </span>
+                <div style="display:flex; gap:5px; flex-wrap:wrap;">
+                    <button class="btn btn-emerald" id="btnSetAutoPlanets">تفعيل التلقائي الفلكي</button>
+                    <button class="btn btn-purple" id="btnSetManualPlanets">تفعيل وحفظ اليدوي</button>
+                    <button class="btn btn-gold" id="btnApplyCustomChart">إعادة ضبط التوزيعة المخصصة</button>
+                </div>
+            </div>
+            <div id="planetControlsList" class="control-box" style="max-height:50dvh; overflow-y:auto;"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+(function () {
+    "use strict";
+
+    // =========================================================================
+    // 1. البيانات الفلكية الحقيقية: البروج الـ 12 والمنازل القمرية الـ 28
+    // =========================================================================
+    const ZODIAC_SIGNS = [
+        { name: "الحمل", symbol: "♈", startDeg: 0, element: "ناري" },
+        { name: "الثور", symbol: "♉", startDeg: 30, element: "ترابي" },
+        { name: "الجوزاء", symbol: "♊", startDeg: 60, element: "هوائي" },
+        { name: "السرطان", symbol: "♋", startDeg: 90, element: "مائي" },
+        { name: "الأسد", symbol: "♌", startDeg: 120, element: "ناري" },
+        { name: "العذراء", symbol: "♍", startDeg: 150, element: "ترابي" },
+        { name: "الميزان", symbol: "♎", startDeg: 180, element: "هوائي" },
+        { name: "العقرب", symbol: "♏", startDeg: 210, element: "مائي" },
+        { name: "القوس", symbol: "♐", startDeg: 240, element: "ناري" },
+        { name: "الجدي", symbol: "♑", startDeg: 270, element: "ترابي" },
+        { name: "الدلو", symbol: "♒", startDeg: 300, element: "هوائي" },
+        { name: "الحوت", symbol: "♓", startDeg: 330, element: "مائي" }
+    ];
+
+    // 28 منزلة قمرية مقسمة بدقة (12.857142857° لكل منزلة) موزعة على البروج الـ 12
+    const LUNAR_MANSIONS = [
+        "الشرطان", "البطين", "الثريا", "الدبران", "الهقعة", "الهنعة", "الذراع",
+        "النثرة", "الطرف", "الجبهة", "الزبرة", "الصرفة", "العواء", "السماك",
+        "الغفر", "الزبانى", "الإكليل", "القلب", "الشولة", "النعائم", "البلدة",
+        "سعد الذابح", "سعد بلع", "سعد السعود", "سعد الأخبية", "المقدم", "المؤخر", "الرشا"
+    ];
+
+    const BODIES_META = [
+        { id: "sun", name: "الشمس", symbol: "☀", color: "#fbbf24", radius: 11, dailyRate: 0.985647 },
+        { id: "moon", name: "القمر", symbol: "🌙", color: "#f8fafc", radius: 9.5, dailyRate: 13.176396 },
+        { id: "mercury", name: "عطارد", symbol: "☿", color: "#94a3b8", radius: 6.5, dailyRate: 1.383 },
+        { id: "venus", name: "الزهرة", symbol: "♀", color: "#fde047", radius: 7.5, dailyRate: 1.2 },
+        { id: "mars", name: "المريخ", symbol: "♂", color: "#f87171", radius: 7.5, dailyRate: 0.524033 },
+        { id: "jupiter", name: "المشتري", symbol: "♃", color: "#fb923c", radius: 9, dailyRate: 0.083091 },
+        { id: "saturn", name: "زحل", symbol: "♄", color: "#eab308", radius: 8.5, dailyRate: 0.033459 },
+        { id: "uranus", name: "أورانوس", symbol: "♅", color: "#38bdf8", radius: 6.5, dailyRate: 0.011732 },
+        { id: "neptune", name: "نبتون", symbol: "♆", color: "#818cf8", radius: 6.5, dailyRate: 0.005981 },
+        { id: "pluto", name: "بلوتو", symbol: "♇", color: "#e879f9", radius: 6, dailyRate: 0.00397 }
+    ];
+
+    const DEG2RAD = Math.PI / 180;
+    const RAD2DEG = 180 / Math.PI;
+    const MANSION_SPAN = 360 / 28; // 12.857142857142858 درجة
+
+    function normDeg(d) {
+        return ((d % 360) + 360) % 360;
+    }
+
+    function mansionCenterDeg(name) {
+        const idx = LUNAR_MANSIONS.indexOf(name);
+        return idx >= 0 ? idx * MANSION_SPAN + MANSION_SPAN * 0.5 : 0;
+    }
+
+    // التوزيع المطلوب بدقة لكل كوكب في منزلته
+    function getDefaultCustomLongitudes() {
+        return {
+            sun: mansionCenterDeg("القلب"),
+            moon: mansionCenterDeg("العواء"),
+            jupiter: mansionCenterDeg("الطرف"),
+            mars: mansionCenterDeg("الجبهة"),
+            venus: mansionCenterDeg("السماك"),
+            uranus: mansionCenterDeg("الثريا"),
+            saturn: mansionCenterDeg("المؤخر"),
+            mercury: mansionCenterDeg("الزبانى"),
+            pluto: mansionCenterDeg("الدبران"),
+            neptune: 356.5
+        };
+    }
+
+    // =========================================================================
+    // 2. حالة التطبيق وحفظ الإعدادات والمواقع اليدوية في المتصفح
+    // =========================================================================
+    const STORAGE_KEY = "lunar_clock_calibration_v4";
+    function loadSavedCalibration() {
+        try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            return raw ? JSON.parse(raw) : null;
+        } catch (e) {
+            return null;
+        }
+    }
+    function saveCalibration(patch) {
+        try {
+            const prev = loadSavedCalibration() || {};
+            const next = { ...prev, ...patch };
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+        } catch (e) {}
+    }
+
+    const savedCal = loadSavedCalibration();
+    const initialEpochMs = (savedCal && typeof savedCal.epochMs === "number") ? savedCal.epochMs : Date.now();
+
+    // حساب الإزاحة الأولية بحيث تكون منزلة "الذراع" عند المشرق لحظة البدء وتدور مع الوقت
+    function computeInitialAscOffset(epochMs) {
+        const jd = epochMs / 86400000 + 2440587.5;
+        const d = jd - 2451543.5;
+        const obl = (23.4393 - 3.563e-7 * d) * DEG2RAD;
+        const GMST = normDeg(280.46061837 + 360.98564736629 * (jd - 2451545.0));
+        const lst = normDeg(GMST + 43.2300);
+        const lstRad = lst * DEG2RAD;
+        const latRad = 13.9300 * DEG2RAD;
+        const ascY = -Math.cos(lstRad);
+        const ascX = Math.sin(lstRad) * Math.cos(obl) + Math.tan(latRad) * Math.sin(obl);
+        const rawAscLon = normDeg(Math.atan2(ascY, ascX) * RAD2DEG);
+        const dhiraLon = LUNAR_MANSIONS.indexOf("الذراع") * MANSION_SPAN + MANSION_SPAN * 0.25;
+        return normDeg(dhiraLon - rawAscLon);
+    }
+
+    const state = {
+        isLive: true,
+        simSpeed: 1,
+        currentDate: new Date(),
+        lastTickMs: performance.now(),
+        hijriDayOffset: (savedCal && typeof savedCal.hijriDayOffset === "number") ? savedCal.hijriDayOffset : 0,
+        lat: (savedCal && typeof savedCal.lat === "number") ? savedCal.lat : 13.9300,
+        lon: (savedCal && typeof savedCal.lon === "number") ? savedCal.lon : 43.2300,
+        tzOffsetHours: (savedCal && typeof savedCal.tzOffsetHours === "number") ? savedCal.tzOffsetHours : 3,
+        locationName: (savedCal && savedCal.locationName) ? savedCal.locationName : "الجراحي / الحديدة",
+        ascOffsetDeg: (savedCal && typeof savedCal.ascOffsetDeg === "number")
+            ? savedCal.ascOffsetDeg
+            : computeInitialAscOffset(initialEpochMs),
+        useAstronomicalAsc: (savedCal && typeof savedCal.useAstronomicalAsc === "boolean")
+            ? savedCal.useAstronomicalAsc
+            : false,
+        manualNormalClock: false,
+        normalClockOffsetMs: 0,
+        manualPlanetMode: (savedCal && typeof savedCal.manualPlanetMode === "boolean")
+            ? savedCal.manualPlanetMode
+            : true,
+        manualEpochMs: initialEpochMs,
+        manualLongitudes: (savedCal && savedCal.manualLongitudes)
+            ? { ...getDefaultCustomLongitudes(), ...savedCal.manualLongitudes }
+            : getDefaultCustomLongitudes(),
+        selectedItem: { type: "body", id: "sun" },
+        hitTargets: [],
+        lastAstro: null,
+        zoom: 1.0
+    };
+
+    if (!savedCal) {
+        saveCalibration({
+            epochMs: state.manualEpochMs,
+            ascOffsetDeg: state.ascOffsetDeg,
+            useAstronomicalAsc: state.useAstronomicalAsc,
+            manualPlanetMode: state.manualPlanetMode,
+            manualLongitudes: state.manualLongitudes
+        });
+    }
+
+    // =========================================================================
+    // 3. المحرك الفلكي الدقيق (مواقع الشمس والقمر والكواكب + الطالع + الشروق والغروب)
+    // =========================================================================
+    function getJulianDay(date) {
+        return date.getTime() / 86400000 + 2440587.5;
+    }
+
+    function solveKepler(M_deg, e) {
+        const M = normDeg(M_deg) * DEG2RAD;
+        let E = M + e * Math.sin(M) * (1 + e * Math.cos(M));
+        for (let i = 0; i < 6; i++) {
+            const dE = (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E));
+            E -= dE;
+        }
+        return E;
+    }
+
+    function computeAstrology(date) {
+        const jd = getJulianDay(date);
+        const d = jd - 2451543.5; // أيام منذ 2000 Jan 0.0 UT
+
+        // ميل دائرة البروج
+        const obl = (23.4393 - 3.563e-7 * d) * DEG2RAD;
+
+        // 1. الشمس (موقع هندسي من الأرض)
+        const w_sun = 282.9404 + 4.70935e-5 * d;
+        const e_sun = 0.016709 - 1.151e-9 * d;
+        const M_sun = normDeg(356.0470 + 0.9856002585 * d);
+        const E_sun = solveKepler(M_sun, e_sun);
+        const xv_sun = Math.cos(E_sun) - e_sun;
+        const yv_sun = Math.sqrt(1 - e_sun * e_sun) * Math.sin(E_sun);
+        const v_sun = Math.atan2(yv_sun, xv_sun) * RAD2DEG;
+        const r_sun = Math.hypot(xv_sun, yv_sun);
+        const sunLon = normDeg(v_sun + w_sun);
+        const xs = r_sun * Math.cos(sunLon * DEG2RAD);
+        const ys = r_sun * Math.sin(sunLon * DEG2RAD);
+
+        // 2. القمر
+        const N_moon = normDeg(125.1228 - 0.0529538083 * d);
+        const i_moon = 5.1454;
+        const w_moon = normDeg(318.0634 + 0.1643573223 * d);
+        const a_moon = 60.2666;
+        const e_moon = 0.054900;
+        const M_moon = normDeg(115.3654 + 13.0649929509 * d);
+        const E_moon = solveKepler(M_moon, e_moon);
+        const xv_m = a_moon * (Math.cos(E_moon) - e_moon);
+        const yv_m = a_moon * Math.sqrt(1 - e_moon * e_moon) * Math.sin(E_moon);
+        const v_m = Math.atan2(yv_m, xv_m) * RAD2DEG;
+        const r_m = Math.hypot(xv_m, yv_m);
+        const vw_m = (v_m + w_moon) * DEG2RAD;
+        const N_m_rad = N_moon * DEG2RAD;
+        const i_m_rad = i_moon * DEG2RAD;
+        const xh_m = r_m * (Math.cos(N_m_rad) * Math.cos(vw_m) - Math.sin(N_m_rad) * Math.sin(vw_m) * Math.cos(i_m_rad));
+        const yh_m = r_m * (Math.sin(N_m_rad) * Math.cos(vw_m) + Math.cos(N_m_rad) * Math.sin(vw_m) * Math.cos(i_m_rad));
+        let moonLon = normDeg(Math.atan2(yh_m, xh_m) * RAD2DEG);
+        const D_moon = normDeg(moonLon - sunLon);
+        moonLon = normDeg(moonLon - 1.274 * Math.sin((M_moon - 2 * D_moon) * DEG2RAD) + 0.658 * Math.sin(2 * D_moon * DEG2RAD));
+
+        // 3. الكواكب (عناصر مدارية قياسية محولة لمركز الأرض)
+        const elements = {
+            mercury: { N: 48.3313 + 3.24587e-5 * d, i: 7.0047 + 5.00e-8 * d, w: 29.1241 + 1.01444e-5 * d, a: 0.387098, e: 0.205635 + 5.59e-10 * d, M: 168.6562 + 4.0923344368 * d },
+            venus:   { N: 76.6799 + 2.46590e-5 * d, i: 3.3946 + 2.75e-8 * d, w: 54.8910 + 1.38374e-5 * d, a: 0.723330, e: 0.006773 - 1.302e-9 * d, M: 48.0052 + 1.6021302244 * d },
+            mars:    { N: 49.5574 + 2.11081e-5 * d, i: 1.8497 - 1.78e-8 * d, w: 286.5016 + 2.92961e-5 * d, a: 1.523688, e: 0.093405 + 2.516e-9 * d, M: 18.6021 + 0.5240207766 * d },
+            jupiter: { N: 100.4542 + 2.76854e-5 * d, i: 1.3030 - 1.557e-7 * d, w: 273.8777 + 1.64505e-5 * d, a: 5.20256, e: 0.048498 + 4.469e-9 * d, M: 19.8950 + 0.0830853001 * d },
+            saturn:  { N: 113.6634 + 2.38980e-5 * d, i: 2.4886 - 1.081e-7 * d, w: 339.3939 + 2.97661e-5 * d, a: 9.55475, e: 0.055546 - 9.499e-9 * d, M: 316.9670 + 0.0334442282 * d },
+            uranus:  { N: 74.0005 + 1.3978e-5 * d, i: 0.7733 + 1.9e-8 * d, w: 96.6612 + 3.0565e-5 * d, a: 19.18171, e: 0.047318 + 7.45e-9 * d, M: 142.5905 + 0.011725806 * d },
+            neptune: { N: 131.7806 + 3.0173e-5 * d, i: 1.7700 - 2.55e-7 * d, w: 272.8461 - 6.027e-6 * d, a: 30.05826, e: 0.008606 + 2.15e-9 * d, M: 260.2471 + 0.005995147 * d },
+            pluto:   { N: 110.3034 + 1.1e-5 * d, i: 17.1417, w: 113.7632, a: 39.48168, e: 0.248807, M: 14.8620 + 0.003968 * d }
+        };
+
+        const rawLons = { sun: sunLon, moon: moonLon };
+        for (const [id, el] of Object.entries(elements)) {
+            const E = solveKepler(el.M, el.e);
+            const xv = el.a * (Math.cos(E) - el.e);
+            const yv = el.a * Math.sqrt(1 - el.e * el.e) * Math.sin(E);
+            const v = Math.atan2(yv, xv) * RAD2DEG;
+            const r = Math.hypot(xv, yv);
+            const Nrad = normDeg(el.N) * DEG2RAD;
+            const irad = el.i * DEG2RAD;
+            const vw = normDeg(v + el.w) * DEG2RAD;
+            const xh = r * (Math.cos(Nrad) * Math.cos(vw) - Math.sin(Nrad) * Math.sin(vw) * Math.cos(irad));
+            const yh = r * (Math.sin(Nrad) * Math.cos(vw) + Math.cos(Nrad) * Math.sin(vw) * Math.cos(irad));
+            const xg = xh + xs;
+            const yg = yh + ys;
+            rawLons[id] = normDeg(Math.atan2(yg, xg) * RAD2DEG);
+        }
+
+        // الزمن النجمي المحلي (LST) بالدرجات
+        const GMST = normDeg(280.46061837 + 360.98564736629 * (jd - 2451545.0));
+        const lst = normDeg(GMST + state.lon);
+
+        // حساب الطالع الشرقي (Ascendant) الحقيقي المتأثر بخط العرض وخط الطول والوقت الفعلي
+        const lstRad = lst * DEG2RAD;
+        const latRad = state.lat * DEG2RAD;
+        const ascY = -Math.cos(lstRad);
+        const ascX = Math.sin(lstRad) * Math.cos(obl) + Math.tan(latRad) * Math.sin(obl);
+        const rawAscLon = normDeg(Math.atan2(ascY, ascX) * RAD2DEG);
+        const appliedOffset = state.useAstronomicalAsc ? 0 : (state.ascOffsetDeg || 0);
+        const ascLon = normDeg(rawAscLon + appliedOffset);
+
+        const elapsedDays = (date.getTime() - state.manualEpochMs) / 86400000;
+        const bodies = {};
+
+        BODIES_META.forEach((meta) => {
+            const lon = state.manualPlanetMode
+                ? normDeg((state.manualLongitudes[meta.id] ?? rawLons[meta.id]) + meta.dailyRate * elapsedDays)
+                : rawLons[meta.id];
+            const mIdx = Math.floor(lon / MANSION_SPAN) % 28;
+            const zIdx = Math.floor(lon / 30) % 12;
+            const degInSign = lon % 30;
+            const degInMansion = lon % MANSION_SPAN;
+
+            // حساب الميل الاستوائي والمطلع المستقيم للشروق والغروب الحقيقيين لليوم المحلي
+            const lam = lon * DEG2RAD;
+            const ra = normDeg(Math.atan2(Math.sin(lam) * Math.cos(obl), Math.cos(lam)) * RAD2DEG);
+            const dec = Math.asin(Math.sin(obl) * Math.sin(lam));
+            const h0 = (meta.id === "sun" ? -0.833 : (meta.id === "moon" ? 0.125 : -0.5667)) * DEG2RAD;
+            const cosH = (Math.sin(h0) - Math.sin(latRad) * Math.sin(dec)) / (Math.cos(latRad) * Math.cos(dec));
+
+            let riseStr = "دائم الظهور", setStr = "لا يغيب";
+            if (cosH >= -1 && cosH <= 1) {
+                const H_deg = Math.acos(cosH) * RAD2DEG;
+                // نستخدم الشمس الفلكية لليوم المحلي لحساب الزوال الشمسي ومعادلة الزمن بدقة
+                const sunLam = rawLons.sun * DEG2RAD;
+                const sunRA = normDeg(Math.atan2(Math.sin(sunLam) * Math.cos(obl), Math.cos(sunLam)) * RAD2DEG);
+                const sunMeanLon = normDeg(280.460 + 0.9856474 * d);
+                // معادلة الزمن بالدقائق
+                let eotMin = 4 * (sunMeanLon - sunRA);
+                if (eotMin > 720) eotMin -= 1440;
+                if (eotMin < -720) eotMin += 1440;
+
+                // زوال الشمس المحلي بالدقائق من منتصف الليل المحلي
+                const solarNoonMin = 720 + 4 * (state.tzOffsetHours * 15 - state.lon) - eotMin;
+                // فرق المطلع المستقيم بين الجرم والشمس الفلكية
+                let deltaRAMin = 4 * (ra - sunRA);
+                if (deltaRAMin > 720) deltaRAMin -= 1440;
+                if (deltaRAMin < -720) deltaRAMin += 1440;
+
+                const bodyTransitMin = solarNoonMin + deltaRAMin;
+                const halfArcMin = 4 * H_deg;
+
+                const riseMin = ((bodyTransitMin - halfArcMin) % 1440 + 1440) % 1440;
+                const setMin = ((bodyTransitMin + halfArcMin) % 1440 + 1440) % 1440;
+
+                const formatMinOfDay12Ar = (totalMin) => {
+                    const mRounded = Math.round(totalMin) % 1440;
+                    const h24 = Math.floor(mRounded / 60);
+                    const mm = String(mRounded % 60).padStart(2, "0");
+                    const period = h24 < 12 ? "صباحاً" : "مساءً";
+                    const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+                    return `${h12}:${mm} ${period}`;
+                };
+
+                riseStr = formatMinOfDay12Ar(riseMin);
+                setStr = formatMinOfDay12Ar(setMin);
+            } else if (cosH > 1) {
+                riseStr = "تحت الأفق";
+                setStr = "تحت الأفق";
+            }
+
+            // الزاوية النسبية على الدائرة بحيث المشرق (ascLon) على اليمين ويدور عكس عقارب الساعة
+            const relDeg = normDeg(lon - ascLon);
+            const isAboveHorizon = relDeg > 180;
+
+            bodies[meta.id] = {
+                ...meta,
+                lon,
+                relDeg,
+                isAboveHorizon,
+                mansionIdx: mIdx,
+                mansionName: LUNAR_MANSIONS[mIdx],
+                zodiacIdx: zIdx,
+                zodiacName: ZODIAC_SIGNS[zIdx].name,
+                degInSign,
+                degInMansion,
+                riseStr,
+                setStr
+            };
+        });
+
+        const ascMansionIdx = Math.floor(ascLon / MANSION_SPAN) % 28;
+        const descLon = normDeg(ascLon + 180);
+        const descMansionIdx = Math.floor(descLon / MANSION_SPAN) % 28;
+
+        return {
+            jd,
+            lst,
+            rawAscLon,
+            ascLon,
+            descLon,
+            ascMansionIdx,
+            descMansionIdx,
+            bodies
+        };
+    }
+
+    // =========================================================================
+    // 4. تنسيق الوقت والتاريخ الهجري والميلادي
+    // =========================================================================
+    function getLocalWallDate(utcDate, tzHours) {
+        const shifted = new Date(utcDate.getTime() + tzHours * 3600000);
+        return {
+            year: shifted.getUTCFullYear(),
+            month: shifted.getUTCMonth() + 1,
+            day: shifted.getUTCDate(),
+            hours: shifted.getUTCHours(),
+            minutes: shifted.getUTCMinutes(),
+            seconds: shifted.getUTCSeconds()
+        };
+    }
+
+    function formatTime12Ar(utcDate, tzHours) {
+        const w = getLocalWallDate(utcDate, tzHours);
+        const period = w.hours < 12 ? "صباحاً" : "مساءً";
+        const h12 = w.hours % 12 === 0 ? 12 : w.hours % 12;
+        const mm = String(w.minutes).padStart(2, "0");
+        return `${h12}:${mm} ${period}`;
+    }
+
+    function formatTime12FullAr(utcDate, tzHours) {
+        const w = getLocalWallDate(utcDate, tzHours);
+        const period = w.hours < 12 ? "صباحاً" : "مساءً";
+        const h12 = w.hours % 12 === 0 ? 12 : w.hours % 12;
+        const mm = String(w.minutes).padStart(2, "0");
+        const ss = String(w.seconds).padStart(2, "0");
+        return `${h12}:${mm}:${ss} ${period}`;
+    }
+
+    function formatHijriDate(date, dayOffset) {
+        const adjusted = new Date(date.getTime() + dayOffset * 86400000);
+        try {
+            return new Intl.DateTimeFormat("ar-SA-u-ca-islamic-umalqura", {
+                day: "numeric",
+                month: "long",
+                year: "numeric"
+            }).format(adjusted);
+        } catch (e) {
+            return adjusted.toLocaleDateString("ar");
+        }
+    }
+
+    function formatGregorianDate(date, tzHours) {
+        const w = getLocalWallDate(date, tzHours);
+        const months = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
+        return `${w.day} ${months[w.month - 1]} ${w.year} م`;
+    }
+
+    // =========================================================================
+    // 5. رسم ساعة المنازل القمرية الـ 28 المكتملة (360° نهار وليل)
+    // =========================================================================
+    const canvas = document.getElementById("astroCanvas");
+    const ctx = canvas.getContext("2d");
+
+    function resizeCanvas() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const rect = canvas.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) {
+            canvas.width = Math.round(rect.width * dpr);
+            canvas.height = Math.round(rect.height * dpr);
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+    }
+    window.addEventListener("resize", () => {
+        resizeCanvas();
+        renderFrame();
+    });
+
+    function drawClock(astro) {
+        const rect = canvas.getBoundingClientRect();
+        const W = Math.max(280, rect.width || window.innerWidth || 360);
+        const H = Math.max(340, rect.height || (window.innerHeight * 0.72) || 520);
+
+        ctx.save();
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.restore();
+
+        ctx.save();
+        ctx.clearRect(0, 0, W, H);
+        state.hitTargets = [];
+
+        // تمركز دائماً في منتصف الكانفاس بغض النظر عن عرض حاوية المعاينة أو الإطار المضمن
+        const cx = W * 0.5;
+        const cy = H * 0.5;
+        const availHalf = Math.min(W, H) * 0.455;
+        const baseR = Math.max(60, availHalf * state.zoom);
+
+        const rZodiacOuter = baseR;
+        const rZodiacInner = baseR * 0.855;
+        const rMansionOuter = rZodiacInner;
+        const rMansionInner = baseR * 0.615;
+        const rHourOuter = rMansionInner;
+        const rHourInner = baseR * 0.445;
+        const rPlanetTrack = baseR * 0.345;
+        const rEarth = Math.max(22, baseR * 0.115);
+
+        // خلفية النصف العلوي (النهار / فوق الأفق) والنصف السفلي (الليل / تحت الأفق)
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cx, cy, rZodiacOuter, Math.PI, 0, false);
+        ctx.closePath();
+        const dayGrad = ctx.createRadialGradient(cx, cy, rEarth, cx, cy, rZodiacOuter);
+        dayGrad.addColorStop(0, "rgba(56, 189, 248, 0.22)");
+        dayGrad.addColorStop(1, "rgba(14, 116, 144, 0.14)");
+        ctx.fillStyle = dayGrad;
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(cx, cy, rZodiacOuter, 0, Math.PI, false);
+        ctx.closePath();
+        const nightGrad = ctx.createRadialGradient(cx, cy, rEarth, cx, cy, rZodiacOuter);
+        nightGrad.addColorStop(0, "rgba(15, 23, 42, 0.72)");
+        nightGrad.addColorStop(1, "rgba(2, 6, 23, 0.90)");
+        // تحويل الدرجة البروجية (lon) إلى زاوية كانفاس بحيث:
+        // - المشرق (ascLon) عند يمين الأفق (angle = 0)
+        // - الدوران اليومي للسماء والمنازل والكواكب عكس عقارب الساعة (CCW):
+        //   كلما زاد ascLon مع مرور الوقت، تقل زاوية الكانفاس (يتحرك الجرم من المشرق 0 -> الأعلى -PI/2 -> المغرب -PI -> الأسفل +PI/2 -> المشرق)
+        //   والمنازل التي لم تشرق بعد (lon > ascLon) تقع تحت الأفق من المشرق بالترتيب (الهقعة، الهنعة، الذراع...)
+        function lonToCanvasAngle(lon) {
+            const rel = normDeg(lon - astro.ascLon);
+            return rel * DEG2RAD;
+        }
+
+        // ---------------------------------------------------------------------
+        // الحلقة 1: البروج الـ 12 الخارجية (كل برج مقسم بدقة على منازله)
+        // ---------------------------------------------------------------------
+        ZODIAC_SIGNS.forEach((sign, idx) => {
+            const aStart = lonToCanvasAngle(sign.startDeg);
+            const aEnd = lonToCanvasAngle(sign.startDeg + 30);
+            const aMid = lonToCanvasAngle(sign.startDeg + 15);
+
+            ctx.beginPath();
+            ctx.arc(cx, cy, rZodiacOuter, aStart, aEnd, false);
+            ctx.arc(cx, cy, rZodiacInner, aEnd, aStart, true);
+            ctx.closePath();
+            ctx.fillStyle = idx % 2 === 0 ? "rgba(30, 41, 59, 0.78)" : "rgba(15, 23, 42, 0.86)";
+            ctx.fill();
+            ctx.strokeStyle = "rgba(245, 158, 11, 0.45)";
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
+
+            // اسم البرج ورمزه
+            const rLabel = (rZodiacOuter + rZodiacInner) / 2;
+            const lx = cx + rLabel * Math.cos(aMid);
+            const ly = cy + rLabel * Math.sin(aMid);
+            ctx.save();
+            ctx.translate(lx, ly);
+            let rot = aMid + Math.PI / 2;
+            if (Math.sin(aMid) > 0.25) rot += Math.PI;
+            ctx.rotate(rot);
+            ctx.fillStyle = "#fbbf24";
+            ctx.font = `800 ${Math.max(9, Math.round(baseR * 0.036))}px Cairo, sans-serif`;
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(`${sign.symbol} ${sign.name}`, 0, 0);
+            ctx.restore();
+
+            state.hitTargets.push({
+                type: "zodiac",
+                id: idx,
+                x: lx,
+                y: ly,
+                r: 20,
+                data: sign
+            });
+        });
+
+        // ---------------------------------------------------------------------
+        // الحلقة 2: المنازل القمرية الـ 28 (مع الوقت وصباحاً/مساءً بجانب كل منزلة)
+        // ---------------------------------------------------------------------
+        const normalClockNow = getNormalClockDate();
+
+        LUNAR_MANSIONS.forEach((mName, mIdx) => {
+            const startLon = mIdx * MANSION_SPAN;
+            const endLon = (mIdx + 1) * MANSION_SPAN;
+            const midLon = startLon + MANSION_SPAN / 2;
+
+            const aStart = lonToCanvasAngle(startLon);
+            const aEnd = lonToCanvasAngle(endLon);
+            const aMid = lonToCanvasAngle(midLon);
+
+            const isRising = mIdx === astro.ascMansionIdx;
+            const isSetting = mIdx === astro.descMansionIdx;
+            const isSelected = state.selectedItem.type === "mansion" && state.selectedItem.id === mIdx;
+
+            ctx.beginPath();
+            ctx.arc(cx, cy, rMansionOuter, aStart, aEnd, false);
+            ctx.arc(cx, cy, rMansionInner, aEnd, aStart, true);
+            ctx.closePath();
+
+            if (isSelected) {
+                ctx.fillStyle = "rgba(56, 189, 248, 0.35)";
+            } else if (isRising) {
+                ctx.fillStyle = "rgba(16, 185, 129, 0.32)";
+            } else if (isSetting) {
+                ctx.fillStyle = "rgba(249, 115, 22, 0.28)";
+            } else {
+                ctx.fillStyle = mIdx % 2 === 0 ? "rgba(15, 23, 42, 0.65)" : "rgba(30, 41, 59, 0.55)";
+            }
+            ctx.fill();
+            ctx.strokeStyle = isRising ? "#34d399" : "rgba(148, 163, 184, 0.32)";
+            ctx.lineWidth = isRising ? 1.8 : 0.9;
+            ctx.stroke();
+
+            // حساب وقت شروق هذه المنزلة على الساعة العادية (كل منزلة = 51.4286 دقيقة)
+            const relDeg = normDeg(midLon - astro.ascLon);
+            const offsetMsFromHorizon = (relDeg / 360) * 86400000;
+            const mansionTimeDate = new Date(normalClockNow.getTime() + offsetMsFromHorizon);
+            const mansionTimeStr = formatTime12Ar(mansionTimeDate, state.tzOffsetHours);
+
+            const rText = (rMansionOuter + rMansionInner) / 2;
+            const tx = cx + rText * Math.cos(aMid);
+            const ty = cy + rText * Math.sin(aMid);
+
+            ctx.save();
+            ctx.translate(tx, ty);
+            let rot = aMid;
+            if (Math.cos(aMid) < 0) rot += Math.PI;
+            ctx.rotate(rot);
+
+            const fSize = Math.max(8, Math.round(baseR * 0.031));
+            ctx.fillStyle = isRising ? "#6ee7b7" : (isSetting ? "#fdba74" : "#f8fafc");
+            ctx.font = `800 ${fSize}px Cairo, sans-serif`;
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(mName, 0, -fSize * 0.55);
+
+            ctx.fillStyle = "#fde68a";
+            ctx.font = `600 ${Math.max(7, Math.round(fSize * 0.78))}px Cairo, sans-serif`;
+            ctx.fillText(mansionTimeStr, 0, fSize * 0.65);
+            ctx.restore();
+
+            state.hitTargets.push({
+                type: "mansion",
+                id: mIdx,
+                x: tx,
+                y: ty,
+                r: 16,
+                data: {
+                    name: mName,
+                    index: mIdx + 1,
+                    zodiac: ZODIAC_SIGNS[Math.floor(midLon / 30)].name,
+                    timeStr: mansionTimeStr,
+                    isAbove: relDeg > 180
+                }
+            });
+        });
+
+        // ---------------------------------------------------------------------
+        // الحلقة 3: الساعات الـ 24 (صباحاً / مساءً) + الساعة الحقيقية العادية بجانبها
+        // ---------------------------------------------------------------------
+        const nowWall = getLocalWallDate(normalClockNow, state.tzOffsetHours);
+        const nowTotalHours = nowWall.hours + nowWall.minutes / 60 + nowWall.seconds / 3600;
+
+        for (let h = 0; h < 24; h++) {
+            // نربط ساعة المشرق بالساعة الحالية الحقيقية بحيث تدور مع الوقت
+            const degFromEast = (h / 24) * 360;
+            const a1 = -(degFromEast) * DEG2RAD;
+            const a2 = -((h + 1) / 24 * 360) * DEG2RAD;
+            const aMid = (a1 + a2) / 2;
+
+            ctx.beginPath();
+            ctx.arc(cx, cy, rHourOuter, a1, a2, true);
+            ctx.arc(cx, cy, rHourInner, a2, a1, false);
+            ctx.closePath();
+            const isDaySector = h < 12;
+            ctx.fillStyle = isDaySector ? "rgba(14, 116, 144, 0.25)" : "rgba(15, 23, 42, 0.75)";
+            ctx.fill();
+            ctx.strokeStyle = "rgba(56, 189, 248, 0.25)";
+            ctx.lineWidth = 0.8;
+            ctx.stroke();
+
+            // الساعة الحقيقية العادية المقابلة لهذا القطاع
+            const realH24 = Math.floor((nowTotalHours + h) % 24);
+            const periodLabel = realH24 < 12 ? "ص" : "م";
+            const realH12 = realH24 % 12 === 0 ? 12 : realH24 % 12;
+            const mansionHourNum = Math.floor((h / 24) * 28) + 1;
+
+            const rH = (rHourOuter + rHourInner) / 2;
+            const hx = cx + rH * Math.cos(aMid);
+            const hy = cy + rH * Math.sin(aMid);
+
+            ctx.save();
+            ctx.translate(hx, hy);
+            const hf = Math.max(7.5, Math.round(baseR * 0.026));
+            ctx.fillStyle = isDaySector ? "#7dd3fc" : "#cbd5e1";
+            ctx.font = `700 ${hf}px Cairo, sans-serif`;
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(`${realH12}${periodLabel} | ${mansionHourNum}`, 0, 0);
+            ctx.restore();
+        }
+
+        // ---------------------------------------------------------------------
+        // خط الأفق الحقيقي (المشرق يميناً ◄ ◄ المغرب يساراً) وتسميات النهار والليل
+        // ---------------------------------------------------------------------
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(cx - rZodiacOuter - 8, cy);
+        ctx.lineTo(cx + rZodiacOuter + 8, cy);
+        ctx.strokeStyle = "#fbbf24";
+        ctx.lineWidth = 2;
+        ctx.setLineDash([6, 4]);
+        ctx.stroke();
+        ctx.restore();
+
+        // لافتات المشرق والمغرب والنهار والليل
+        ctx.font = `800 ${Math.max(10, Math.round(baseR * 0.036))}px Cairo, sans-serif`;
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#34d399";
+        ctx.fillText("🌅 المشرق (الشروق ↺)", cx + rZodiacOuter * 0.66, cy - 10);
+        ctx.fillStyle = "#fb923c";
+        ctx.fillText("🌇 المغرب (الغروب)", cx - rZodiacOuter * 0.66, cy - 10);
+
+        ctx.fillStyle = "rgba(186, 230, 253, 0.85)";
+        ctx.fillText("☀️ النهار (فوق الأفق - صباحاً)", cx, cy - rHourInner * 0.66);
+        ctx.fillStyle = "rgba(148, 163, 184, 0.85)";
+        ctx.fillText("🌙 الليل (تحت الأفق - مساءً)", cx, cy + rHourInner * 0.72);
+
+        // ---------------------------------------------------------------------
+        // الكواكب والشمس والقمر في منازلها الحقيقية مع أسمائها فوقها
+        // ---------------------------------------------------------------------
+        const bodyList = Object.values(astro.bodies);
+        // فرز لتوزيع التداخل الطفيف إذا تقاربت الكواكب
+        bodyList.sort((a, b) => a.lon - b.lon);
+
+        bodyList.forEach((b, idx) => {
+            const ang = lonToCanvasAngle(b.lon);
+            // إزاحة شعاعية بسيطة إذا اقترب كوكب من سابقه
+            let radialOffset = 0;
+            if (idx > 0 && Math.abs(b.lon - bodyList[idx - 1].lon) < 7) {
+                radialOffset = (idx % 2 === 0 ? 18 : -18);
+            }
+            const rPos = rPlanetTrack + radialOffset;
+            const bx = cx + rPos * Math.cos(ang);
+            const by = cy + rPos * Math.sin(ang);
+
+            // خط إرشادي من مركز الأرض إلى موقع الجرم على حلقة المنازل
+            ctx.beginPath();
+            ctx.moveTo(cx + rEarth * Math.cos(ang), cy + rEarth * Math.sin(ang));
+            ctx.lineTo(cx + rMansionInner * Math.cos(ang), cy + rMansionInner * Math.sin(ang));
+            ctx.strokeStyle = b.id === "sun" ? "rgba(251, 191, 36, 0.45)" : "rgba(148, 163, 184, 0.22)";
+            ctx.lineWidth = b.id === "sun" ? 1.6 : 0.9;
+            ctx.stroke();
+
+            // هالة الجرم
+            ctx.beginPath();
+            ctx.arc(bx, by, b.radius + 3, 0, Math.PI * 2);
+            ctx.fillStyle = b.id === "sun" ? "rgba(251, 191, 36, 0.28)" : "rgba(56, 189, 248, 0.18)";
+            ctx.fill();
+
+            // دائرة الجرم
+            ctx.beginPath();
+            ctx.arc(bx, by, b.radius, 0, Math.PI * 2);
+            ctx.fillStyle = b.color;
+            ctx.fill();
+            ctx.strokeStyle = "#090d16";
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+
+            // اسم الكوكب أو الشمس أو القمر فوقه مباشرة
+            ctx.font = `800 ${Math.max(9.5, Math.round(baseR * 0.033))}px Cairo, sans-serif`;
+            ctx.fillStyle = b.color;
+            ctx.textAlign = "center";
+            ctx.textBaseline = "bottom";
+            ctx.fillText(`${b.name}`, bx, by - b.radius - 3);
+
+            state.hitTargets.push({
+                type: "body",
+                id: b.id,
+                x: bx,
+                y: by,
+                r: b.radius + 10,
+                data: b
+            });
+        });
+
+        // ---------------------------------------------------------------------
+        // مركز الكون في الرصد: كوكب الأرض في المنتصف
+        // ---------------------------------------------------------------------
+        const earthGrad = ctx.createRadialGradient(cx - rEarth * 0.3, cy - rEarth * 0.3, 3, cx, cy, rEarth);
+        earthGrad.addColorStop(0, "#38bdf8");
+        earthGrad.addColorStop(0.55, "#0284c7");
+        earthGrad.addColorStop(1, "#064e3b");
+
+        ctx.beginPath();
+        ctx.arc(cx, cy, rEarth, 0, Math.PI * 2);
+        ctx.fillStyle = earthGrad;
+        ctx.fill();
+        ctx.strokeStyle = "#fbbf24";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.fillStyle = "#ffffff";
+        ctx.font = `800 ${Math.max(10, Math.round(rEarth * 0.42))}px Cairo, sans-serif`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("🌍 الأرض", cx, cy);
+        ctx.restore();
+    }
+
+    // =========================================================================
+    // 6. التحديث الحي المستمر واجهة المستخدم
+    // =========================================================================
+    function getNormalClockDate() {
+        return state.manualNormalClock
+            ? new Date(state.currentDate.getTime() + state.normalClockOffsetMs)
+            : state.currentDate;
+    }
+
+    function updateHUD(astro) {
+        const normalDate = getNormalClockDate();
+        document.getElementById("topHijri").textContent = `📅 ${formatHijriDate(state.currentDate, state.hijriDayOffset)}`;
+        document.getElementById("topGreg").textContent = `🗓️ ${formatGregorianDate(state.currentDate, state.tzOffsetHours)}`;
+        document.getElementById("topNormalClock").textContent = `🕒 ${formatTime12FullAr(normalDate, state.tzOffsetHours)}`;
+        document.getElementById("topLocBadge").textContent = `📍 ${state.locationName}`;
+
+        const risingMansion = LUNAR_MANSIONS[astro.ascMansionIdx];
+        const settingMansion = LUNAR_MANSIONS[astro.descMansionIdx];
+        const sun = astro.bodies.sun;
+        const moon = astro.bodies.moon;
+
+        document.getElementById("horizonSummary").innerHTML =
+            `🌅 المشرق: <span style="color:#34d399">${risingMansion}</span> | 🌇 المغرب: <span style="color:#fb923c">${settingMansion}</span> | ☀ الشمس: ${sun.mansionName} (${sun.zodiacName}) | 🌙 القمر: ${moon.mansionName}`;
+
+        // تحديث شريط الفاحص للعنصر المحدد
+        const sel = state.selectedItem;
+        if (sel.type === "body" && astro.bodies[sel.id]) {
+            const b = astro.bodies[sel.id];
+            const stateTxt = b.isAboveHorizon ? "فوق الأفق (ظاهر)" : "تحت الأفق (غائب)";
+            document.getElementById("selectedInspector").innerHTML =
+                `${b.symbol} <strong>${b.name}</strong>: في منزلة <span style="color:#fde68a">${b.mansionName}</span> (برج ${b.zodiacName} ${b.degInSign.toFixed(1)}°) — ${stateTxt} | الشروق: ${b.riseStr} | الغروب: ${b.setStr}`;
+        } else if (sel.type === "mansion") {
+            const mIdx = sel.id;
+            const mName = LUNAR_MANSIONS[mIdx];
+            const zName = ZODIAC_SIGNS[Math.floor((mIdx * MANSION_SPAN) / 30)].name;
+            document.getElementById("selectedInspector").innerHTML =
+                `✨ منزلة <strong>${mName}</strong> (رقم ${mIdx + 1}/28): تقع في برج <span style="color:#fbbf24">${zName}</span>`;
+        } else if (sel.type === "zodiac") {
+            const z = ZODIAC_SIGNS[sel.id];
+            document.getElementById("selectedInspector").innerHTML =
+                `${z.symbol} برج <strong>${z.name}</strong> (${z.element}): يمتد من ${z.startDeg}° إلى ${z.startDeg + 30}°`;
+        }
+    }
+
+    function renderFrame() {
+        const astro = computeAstrology(state.currentDate);
+        state.lastAstro = astro;
+        drawClock(astro);
+        updateHUD(astro);
+    }
+
+    function loop(nowMs) {
+        const dt = nowMs - state.lastTickMs;
+        state.lastTickMs = nowMs;
+
+        if (state.isLive && state.simSpeed === 1) {
+            state.currentDate = new Date();
+        } else if (state.simSpeed > 0) {
+            state.currentDate = new Date(state.currentDate.getTime() + dt * state.simSpeed);
+        }
+
+        renderFrame();
+        requestAnimationFrame(loop);
+    }
+
+    // =========================================================================
+    // 7. التفاعل والأزرار ولوحة الضبط
+    // =========================================================================
+    function showToast(msg) {
+        const el = document.getElementById("toastBox");
+        el.textContent = msg;
+        el.style.display = "block";
+        clearTimeout(el._timer);
+        el._timer = setTimeout(() => { el.style.display = "none"; }, 3200);
+    }
+
+    canvas.addEventListener("click", (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        let best = null;
+        let minDist = Infinity;
+        for (const t of state.hitTargets) {
+            const d = Math.hypot(x - t.x, y - t.y);
+            if (d <= t.r && d < minDist) {
+                minDist = d;
+                best = t;
+            }
+        }
+        if (best) {
+            state.selectedItem = { type: best.type, id: best.id };
+            renderFrame();
+        }
+    });
+
+    // أزرار التكبير والتصغير
+    document.getElementById("btnZoomIn").addEventListener("click", () => {
+        state.zoom = Math.min(2.4, +(state.zoom + 0.15).toFixed(2));
+        renderFrame();
+    });
+    document.getElementById("btnZoomOut").addEventListener("click", () => {
+        state.zoom = Math.max(0.65, +(state.zoom - 0.15).toFixed(2));
+        renderFrame();
+    });
+    document.getElementById("btnZoomReset").addEventListener("click", () => {
+        state.zoom = 1.0;
+        renderFrame();
+    });
+
+    // زر حي الآن
+    document.getElementById("btnLiveNow").addEventListener("click", () => {
+        state.isLive = true;
+        state.simSpeed = 1;
+        state.currentDate = new Date();
+        document.getElementById("simLabel").textContent = "1x";
+        renderFrame();
+        showToast("● تم الضبط على التوقيت الحقيقي المباشر الآن");
+    });
+
+    // تسريع المعاينة
+    const speeds = [1, 60, 600, 3600];
+    document.getElementById("btnSimSpeed").addEventListener("click", () => {
+        const idx = speeds.indexOf(state.simSpeed);
+        state.simSpeed = speeds[(idx + 1) % speeds.length];
+        if (state.simSpeed !== 1) state.isLive = false;
+        document.getElementById("simLabel").textContent = `${state.simSpeed}x`;
+        showToast(`⏩ سرعة الدوران: ${state.simSpeed}x`);
+    });
+
+    // زر الفلكي الحقيقي
+    document.getElementById("btnCalibrateAstro").addEventListener("click", () => {
+        state.useAstronomicalAsc = true;
+        state.ascOffsetDeg = 0;
+        saveCalibration({ ascOffsetDeg: 0, useAstronomicalAsc: true });
+        renderFrame();
+        syncQuickEastBar();
+        const ascName = state.lastAstro ? LUNAR_MANSIONS[state.lastAstro.ascMansionIdx] : "";
+        const sunName = state.lastAstro ? state.lastAstro.bodies.sun.mansionName : "";
+        showToast(`🧭 الضبط الفلكي الحقيقي نشط: المشرق (${ascName}) والشمس في (${sunName})`);
+    });
+
+    // =========================================================================
+    // شريط المعايرة السريعة للشرق والمنازل والساعة (ينضبط به كل شيء وتستمر الحركة)
+    // =========================================================================
+    const quickEastBar = document.getElementById("quickEastBar");
+    const quickEastSelect = document.getElementById("quickEastSelect");
+
+    function populateQuickEastSelect() {
+        if (quickEastSelect.options.length === 0) {
+            LUNAR_MANSIONS.forEach((m, idx) => {
+                const opt = document.createElement("option");
+                opt.value = idx;
+                opt.textContent = `المشرق: ${idx + 1}. ${m}`;
+                quickEastSelect.appendChild(opt);
+            });
+        }
+    }
+
+    function syncQuickEastBar() {
+        populateQuickEastSelect();
+        if (state.lastAstro) {
+            quickEastSelect.value = state.lastAstro.ascMansionIdx;
+        }
+    }
+
+    function applyEastOffsetDelta(degDelta) {
+        if (!state.lastAstro) return;
+        const currentOffset = state.useAstronomicalAsc ? 0 : (state.ascOffsetDeg || 0);
+        state.useAstronomicalAsc = false;
+        state.ascOffsetDeg = normDeg(currentOffset + degDelta);
+        saveCalibration({ ascOffsetDeg: state.ascOffsetDeg, useAstronomicalAsc: false });
+        renderFrame();
+        syncQuickEastBar();
+        const ascName = LUNAR_MANSIONS[state.lastAstro.ascMansionIdx];
+        const descName = LUNAR_MANSIONS[state.lastAstro.descMansionIdx];
+        showToast(`🌅 المشرق الآن: (${ascName}) | المغرب: (${descName}) — مستمر بالدوران ↺`);
+    }
+
+    document.getElementById("btnQuickEastCal").addEventListener("click", () => {
+        const isHidden = quickEastBar.style.display === "none";
+        quickEastBar.style.display = isHidden ? "flex" : "none";
+        if (isHidden) syncQuickEastBar();
+    });
+
+    quickEastSelect.addEventListener("change", () => {
+        if (!state.lastAstro) return;
+        const mIdx = Number(quickEastSelect.value);
+        const targetLon = mIdx * MANSION_SPAN + MANSION_SPAN * 0.25;
+        state.useAstronomicalAsc = false;
+        state.ascOffsetDeg = normDeg(targetLon - state.lastAstro.rawAscLon);
+        saveCalibration({ ascOffsetDeg: state.ascOffsetDeg, useAstronomicalAsc: false });
+        renderFrame();
+        const descName = LUNAR_MANSIONS[state.lastAstro.descMansionIdx];
+        showToast(`🌅 تم ضبط المشرق على (${LUNAR_MANSIONS[mIdx]}) والمغرب (${descName})`);
+    });
+
+    document.getElementById("btnEastPrevMansion").addEventListener("click", () => applyEastOffsetDelta(-MANSION_SPAN));
+    document.getElementById("btnEastNextMansion").addEventListener("click", () => applyEastOffsetDelta(MANSION_SPAN));
+    document.getElementById("btnEastMinusDeg").addEventListener("click", () => applyEastOffsetDelta(-1));
+    document.getElementById("btnEastPlusDeg").addEventListener("click", () => applyEastOffsetDelta(1));
+
+    document.getElementById("btnEastSyncClock").addEventListener("click", () => {
+        state.isLive = true;
+        state.simSpeed = 1;
+        state.manualNormalClock = false;
+        state.normalClockOffsetMs = 0;
+        state.currentDate = new Date();
+        document.getElementById("simLabel").textContent = "1x";
+        renderFrame();
+        syncQuickEastBar();
+        showToast("🕒 تم مزامنة الساعة والمشرق والمنازل مع الوقت الحقيقي الآن");
+    });
+
+    // تعديل الهجري
+    window.adjustHijri = function (delta) {
+        state.hijriDayOffset += delta;
+        document.getElementById("hijriOffsetLabel").textContent = state.hijriDayOffset;
+        renderFrame();
+        showToast(`📅 تم تعديل التاريخ الهجري (${state.hijriDayOffset >= 0 ? "+" : ""}${state.hijriDayOffset} يوم)`);
+    };
+    document.getElementById("btnHijriMinus").addEventListener("click", () => window.adjustHijri(-1));
+    document.getElementById("btnHijriPlus").addEventListener("click", () => window.adjustHijri(1));
+
+    // تحريك الدقائق
+    window.shiftMinutes = function (mins) {
+        state.isLive = false;
+        state.currentDate = new Date(state.currentDate.getTime() + mins * 60000);
+        renderFrame();
+    };
+
+    // فتح وإغلاق لوحة الضبط
+    window.openDrawerTab = function (tabId) {
+        document.getElementById("drawerOverlay").classList.add("open");
+        window.switchTab(tabId);
+        syncDrawerInputs();
+    };
+    window.closeDrawer = function () {
+        document.getElementById("drawerOverlay").classList.remove("open");
+    };
+    window.switchTab = function (tabId) {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tabId));
+        document.querySelectorAll(".tab-pane").forEach(p => p.classList.toggle("active", p.id === tabId));
+    };
+
+    function syncDrawerInputs() {
+        const w = getLocalWallDate(state.currentDate, state.tzOffsetHours);
+        const isoLocal = `${w.year}-${String(w.month).padStart(2, "0")}-${String(w.day).padStart(2, "0")}T${String(w.hours).padStart(2, "0")}:${String(w.minutes).padStart(2, "0")}`;
+        document.getElementById("inputDateTime").value = isoLocal;
+
+        const nw = getLocalWallDate(getNormalClockDate(), state.tzOffsetHours);
+        document.getElementById("inputNormalClock").value = `${String(nw.hours).padStart(2, "0")}:${String(nw.minutes).padStart(2, "0")}:${String(nw.seconds).padStart(2, "0")}`;
+
+        document.getElementById("inputLat").value = state.lat;
+        document.getElementById("inputLon").value = state.lon;
+        document.getElementById("inputTz").value = state.tzOffsetHours;
+        document.getElementById("inputLocName").value = state.locationName;
+
+        const selRising = document.getElementById("selectRisingMansion");
+        if (selRising.options.length === 0) {
+            LUNAR_MANSIONS.forEach((m, idx) => {
+                const opt = document.createElement("option");
+                opt.value = idx;
+                opt.textContent = `${idx + 1}. ${m}`;
+                selRising.appendChild(opt);
+            });
+        }
+        if (state.lastAstro) selRising.value = state.lastAstro.ascMansionIdx;
+        buildPlanetControls();
+    }
+
+    document.getElementById("btnApplyDateTime").addEventListener("click", () => {
+        const val = document.getElementById("inputDateTime").value;
+        if (!val) return;
+        const [dPart, tPart] = val.split("T");
+        const [Y, M, D] = dPart.split("-").map(Number);
+        const [h, m] = tPart.split(":").map(Number);
+        const utcMs = Date.UTC(Y, M - 1, D, h, m, 0) - state.tzOffsetHours * 3600000;
+        state.isLive = false;
+        state.simSpeed = 1;
+        state.currentDate = new Date(utcMs);
+        renderFrame();
+        showToast("⏰ تم تطبيق التاريخ والوقت بنجاح");
+    });
+
+    document.getElementById("btnResetToRealNow").addEventListener("click", () => {
+        state.isLive = true;
+        state.simSpeed = 1;
+        state.currentDate = new Date();
+        renderFrame();
+        syncDrawerInputs();
+        showToast("● تم الرجوع للوقت الحقيقي");
+    });
+
+    document.getElementById("btnApplyNormalClock").addEventListener("click", () => {
+        const val = document.getElementById("inputNormalClock").value;
+        if (!val) return;
+        const parts = val.split(":").map(Number);
+        const w = getLocalWallDate(state.currentDate, state.tzOffsetHours);
+        const targetSec = (parts[0] || 0) * 3600 + (parts[1] || 0) * 60 + (parts[2] || 0);
+        const curSec = w.hours * 3600 + w.minutes * 60 + w.seconds;
+        state.manualNormalClock = true;
+        state.normalClockOffsetMs = (targetSec - curSec) * 1000;
+        renderFrame();
+        showToast("🕒 تم ضبط الساعة العادية يدوياً");
+    });
+
+    document.getElementById("btnAutoNormalClock").addEventListener("click", () => {
+        state.manualNormalClock = false;
+        state.normalClockOffsetMs = 0;
+        renderFrame();
+        showToast("🕒 الساعة العادية تعمل تلقائياً الآن");
+    });
+
+    document.getElementById("btnSetRisingMansion").addEventListener("click", () => {
+        const mIdx = Number(document.getElementById("selectRisingMansion").value);
+        if (!state.lastAstro) return;
+        const targetLon = mIdx * MANSION_SPAN + MANSION_SPAN * 0.25;
+        state.useAstronomicalAsc = false;
+        state.ascOffsetDeg = normDeg(targetLon - state.lastAstro.rawAscLon);
+        saveCalibration({ ascOffsetDeg: state.ascOffsetDeg, useAstronomicalAsc: false });
+        renderFrame();
+        showToast(`🌅 تم تثبيت منزلة (${LUNAR_MANSIONS[mIdx]}) على المشرق`);
+    });
+
+    document.getElementById("btnRestoreAstroAsc").addEventListener("click", () => {
+        state.useAstronomicalAsc = true;
+        state.ascOffsetDeg = 0;
+        saveCalibration({ ascOffsetDeg: 0, useAstronomicalAsc: true });
+        renderFrame();
+        showToast("🧭 تم تفعيل الحساب الفلكي الحقيقي للطالع");
+    });
+
+    // الموقع الجغرافي (GPS + المدن + الإدخال اليدوي)
+    document.getElementById("btnDetectGPS").addEventListener("click", () => {
+        const statusEl = document.getElementById("gpsStatusText");
+        if (!navigator.geolocation) {
+            statusEl.textContent = "المتصفح لا يدعم GPS؛ يمكنك اختيار المدينة أو إدخال الإحداثيات يدوياً.";
+            return;
+        }
+        statusEl.textContent = "⏳ جاري تحديد موقعك الجغرافي...";
+        navigator.geolocation.getCurrentPosition(
+            (pos) => {
+                state.lat = +pos.coords.latitude.toFixed(4);
+                state.lon = +pos.coords.longitude.toFixed(4);
+                state.tzOffsetHours = +(-new Date().getTimezoneOffset() / 60).toFixed(1);
+                state.locationName = `موقعي (${state.lat}°, ${state.lon}°)`;
+                syncDrawerInputs();
+                renderFrame();
+                statusEl.textContent = `✅ تم التحديد: ${state.lat}° ش، ${state.lon}° ق (UTC+${state.tzOffsetHours})`;
+                showToast("📡 تم تحديث الساعة حسب موقعك الجغرافي الحقيقي");
+            },
+            (err) => {
+                statusEl.textContent = `⚠️ تعذر الوصول التلقائي لـ GPS (${err.message}). اختر المدينة أو أدخل الإحداثيات يدوياً.`;
+            },
+            { enableHighAccuracy: true, timeout: 8000 }
+        );
+    });
+
+    document.getElementById("selectCityPreset").addEventListener("change", (e) => {
+        const [lat, lon, tz, name] = e.target.value.split(",");
+        state.lat = parseFloat(lat);
+        state.lon = parseFloat(lon);
+        state.tzOffsetHours = parseFloat(tz);
+        state.locationName = name;
+        syncDrawerInputs();
+        renderFrame();
+        showToast(`📍 تم اختيار: ${name}`);
+    });
+
+    document.getElementById("btnApplyManualLoc").addEventListener("click", () => {
+        state.lat = parseFloat(document.getElementById("inputLat").value) || 13.93;
+        state.lon = parseFloat(document.getElementById("inputLon").value) || 43.23;
+        state.tzOffsetHours = parseFloat(document.getElementById("inputTz").value) || 3;
+        state.locationName = document.getElementById("inputLocName").value.trim() || "موقع مخصص";
+        renderFrame();
+        showToast(`📍 تم حفظ الموقع: ${state.locationName}`);
+    });
+
+    // تحكم الكواكب والشمس والقمر (تلقائي / يدوي)
+    function buildPlanetControls() {
+        const container = document.getElementById("planetControlsList");
+        container.innerHTML = "";
+        const astro = state.lastAstro || computeAstrology(state.currentDate);
+
+        BODIES_META.forEach(meta => {
+            const b = astro.bodies[meta.id];
+            const row = document.createElement("div");
+            row.className = "planet-row";
+
+            const label = document.createElement("strong");
+            label.style.color = meta.color;
+            label.textContent = `${meta.symbol} ${meta.name}`;
+
+            const selMansion = document.createElement("select");
+            LUNAR_MANSIONS.forEach((mName, idx) => {
+                const opt = document.createElement("option");
+                opt.value = idx;
+                opt.textContent = `${idx + 1}. ${mName}`;
+                if (idx === b.mansionIdx) opt.selected = true;
+                selMansion.appendChild(opt);
+            });
+
+            const degInput = document.createElement("input");
+            degInput.type = "number";
+            degInput.min = "0";
+            degInput.max = "359.99";
+            degInput.step = "0.1";
+            degInput.value = b.lon.toFixed(2);
+            degInput.title = "الدرجة البروجية (0 - 360)";
+
+            function commitManualChange(newLon) {
+                state.manualPlanetMode = true;
+                state.manualEpochMs = state.currentDate.getTime();
+                // تثبيت بقية الكواكب عند مواقعها الحالية لحظة التعديل
+                if (state.lastAstro) {
+                    BODIES_META.forEach(item => {
+                        if (item.id !== meta.id) {
+                            state.manualLongitudes[item.id] = state.lastAstro.bodies[item.id].lon;
+                        }
+                    });
+                }
+                state.manualLongitudes[meta.id] = normDeg(newLon);
+                saveCalibration({
+                    manualPlanetMode: true,
+                    manualEpochMs: state.manualEpochMs,
+                    manualLongitudes: state.manualLongitudes
+                });
+                updatePlanetModeLabels();
+                renderFrame();
+            }
+
+            selMansion.addEventListener("change", () => {
+                const mIdx = Number(selMansion.value);
+                const newLon = mIdx * MANSION_SPAN + MANSION_SPAN / 2;
+                degInput.value = newLon.toFixed(2);
+                commitManualChange(newLon);
+                showToast(`🪐 تم نقل ${meta.name} إلى منزلة (${LUNAR_MANSIONS[mIdx]}) وحفظه`);
+            });
+
+            degInput.addEventListener("change", () => {
+                const newLon = normDeg(parseFloat(degInput.value) || 0);
+                selMansion.value = Math.floor(newLon / MANSION_SPAN) % 28;
+                commitManualChange(newLon);
+                showToast(`🪐 تم حفظ درجة ${meta.name} (${newLon.toFixed(2)}°)`);
+            });
+
+            row.appendChild(label);
+            row.appendChild(selMansion);
+            row.appendChild(degInput);
+            container.appendChild(row);
+        });
+    }
+
+    function updatePlanetModeLabels() {
+        const txt = state.manualPlanetMode ? "يدوي" : "تلقائي";
+        document.getElementById("modeHeaderLabel").textContent = txt;
+        document.getElementById("planetModeBanner").textContent = state.manualPlanetMode
+            ? "يدوي (مواقع مخصصة محفوظة وتتحرك بدقة)"
+            : "تلقائي (حساب فلكي حقيقي)";
+    }
+
+    document.getElementById("btnSetAutoPlanets").addEventListener("click", () => {
+        state.manualPlanetMode = false;
+        saveCalibration({ manualPlanetMode: false });
+        updatePlanetModeLabels();
+        renderFrame();
+        buildPlanetControls();
+        showToast("🪐 تم تفعيل الوضع الفلكي التلقائي للكواكب والشمس والقمر");
+    });
+
+    document.getElementById("btnSetManualPlanets").addEventListener("click", () => {
+        state.manualPlanetMode = true;
+        state.manualEpochMs = state.currentDate.getTime();
+        if (state.lastAstro) {
+            BODIES_META.forEach(m => {
+                state.manualLongitudes[m.id] = state.lastAstro.bodies[m.id].lon;
+            });
+        }
+        saveCalibration({
+            manualPlanetMode: true,
+            manualEpochMs: state.manualEpochMs,
+            manualLongitudes: state.manualLongitudes
+        });
+        updatePlanetModeLabels();
+        renderFrame();
+        showToast("🪐 تم تفعيل وحفظ الضبط اليدوي للكواكب");
+    });
+
+    document.getElementById("btnApplyCustomChart").addEventListener("click", () => {
+        state.manualPlanetMode = true;
+        state.manualEpochMs = state.currentDate.getTime();
+        state.manualLongitudes = getDefaultCustomLongitudes();
+        saveCalibration({
+            manualPlanetMode: true,
+            manualEpochMs: state.manualEpochMs,
+            manualLongitudes: state.manualLongitudes
+        });
+        updatePlanetModeLabels();
+        renderFrame();
+        buildPlanetControls();
+        showToast("✨ تم ضبط جميع الكواكب في منازلها المخصصة وحفظها");
+    });
+
+    // بدء التشغيل عند اكتمال تحميل الصفحة
+    window.addEventListener("load", () => {
+        resizeCanvas();
+        updatePlanetModeLabels();
+        renderFrame();
+        requestAnimationFrame(loop);
+    });
+})();
+</script>
+</body>
+</html>
